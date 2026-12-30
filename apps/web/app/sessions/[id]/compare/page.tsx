@@ -1,4 +1,5 @@
 "use client";
+import ExecutionStatus from "../../../../components/execution-status";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api } from "../../../../lib/api";
@@ -190,6 +191,7 @@ export default function Compare({
       <div className="eyebrow">TRAINING SESSION / {id.slice(0, 8)}</div>
       <div className="row spread">
         <h1>{task?.title ?? "准备训练任务"}</h1>
+        {job && <ExecutionStatus jobId={job.id} />}
         <span className="badge">{data?.session.state ?? "载入中"}</span>
       </div>
       {data && (
@@ -226,7 +228,9 @@ export default function Compare({
                       ? "生成失败"
                       : job.status === "cancelled"
                         ? "生成已取消"
-                        : "provider 生成任务进行中"}
+                        : job.payload.generation_source === "pi"
+                          ? "内置 Pi Agent 正在生成"
+                          : "provider 生成任务进行中"}
                 </h2>
                 {job.status === "awaiting_agent" ? (
                   <>
@@ -251,7 +255,7 @@ export default function Compare({
                     {job.payload.feedback_snapshot_invalidated
                       ? "反馈已撤销，旧任务不能重试；请重新创建下一轮。"
                       : (job.error_code ??
-                        "请确保已启动 pnpm worker。默认 mock 仅为模拟样例。")}{" "}
+                        "内置执行器处理中。可在执行记录查看阶段和错误。")}{" "}
                     · 尝试次数 {job.attempts}
                   </p>
                 )}

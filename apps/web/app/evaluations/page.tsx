@@ -1,4 +1,5 @@
 "use client";
+import { useGenerationDefault } from "../../components/generation-context";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,7 +15,7 @@ export default function Evaluations() {
     [runs, setRuns] = useState<Awaited<ReturnType<typeof listEvaluations>>>([]),
     [projectId, setProjectId] = useState(""),
     [buildId, setBuildId] = useState(""),
-    [source, setSource] = useState("agent"),
+    [source, setSource] = useState(useGenerationDefault()),
     [testRun, setTestRun] = useState(false),
     [custom, setCustom] = useState(""),
     [templates, setTemplates] = useState<unknown[]>([]),
@@ -120,8 +121,9 @@ export default function Evaluations() {
           value={source}
           onChange={(e) => setSource(e.target.value)}
         >
+          <option value="pi">内置 Pi Agent（使用已配置 API）</option>
           <option value="agent">宿主 Agent，使用自身已授权模型</option>
-          <option value="provider">应用内 provider（默认 mock）</option>
+          <option value="provider">旧版 provider（按服务端环境配置）</option>
         </select>
         <label className="row">
           <input

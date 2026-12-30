@@ -1,4 +1,5 @@
 "use client";
+import ExecutionStatus from "../../../components/execution-status";
 import { use, useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { api } from "../../../lib/api";
@@ -120,6 +121,7 @@ export default function EvaluationDetail({
     <>
       <div className="eyebrow">BLIND COMPARISON</div>
       <h1>固定版本保留题盲测</h1>
+      {data && <ExecutionStatus jobId={data.job.id} />}
       <Link href="/evaluations">← 返回评测记录</Link>
       {error && (
         <div role="alert" aria-label="盲测操作错误" className="notice error">
@@ -166,7 +168,7 @@ export default function EvaluationDetail({
             )}
             {["queued", "running"].includes(data.job.status) && (
               <p>
-                等待 provider worker
+                内置执行器处理中
                 完成两套同题生成；长任务有租约续期，不使用模型自评作为投票。
               </p>
             )}

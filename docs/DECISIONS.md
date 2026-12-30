@@ -58,3 +58,14 @@
 - **分发走仓库脚本而非手工复制。** `pnpm skill:package` 校验并打包 `.agents/skills/skillforge/`，产出 `dist/skillforge-<version>.zip` 与 SHA256，同时复制到 `~/.minimax/skills/skillforge/` 并写入 `service-config.json` 指向本仓库。ZIP 内**不含** `service-config.json`——机器绝对路径不进可分发产物。
 - **前端脚手架仍留在仓库 `.agents/skills/`。** 那仍是 OpenCode/Codex 的项目级发现位置，且是单一来源，不做第二份拷贝造成漂移。全局安装由打包脚本从同一份源复制生成。
 - **不改动已发布成品的语义。** 三类成品 Skill、规则快照、盲测与隐私清除行为一律不变；本轮只改"怎么被安装、怎么找到服务"。
+
+## 2026-11-02：独立系统与内置 Pi Agent
+
+- 用户明确调整产品方向：由独立 SkillForge 接受 OpenAI / Anthropic 兼容 API，内置 Pi Agent 完成执行。本条覆盖 2026-10-26 的外接 Agent 默认决策；旧原始数据与协议继续可读。
+- 固定依赖 `@earendil-works/pi-agent-core@1.4.0` 和 `@earendil-works/pi-ai@1.4.0`（Pi 官方仓库迁移后的包名）。真实 Agent 运行有限工具循环，不用直接 SDK 调用冒充 Agent。三个实际 HTTP 适配器按配置加载，Node 最低 22.19.0。
+- 选择 Pi Core 加域工具，而不是提供终端/文件写入的 coding-agent，避免模型获得应用外权限。工具只读本次上下文、检查内置语言模式、提交 Zod 待审草稿；业务事务继续验证证据、版本与租约。
+- 模型连接保存在 PostgreSQL。密钥 AES-256-GCM 加密，主密钥取环境变量或仓库 `.local/model-secret.key`。首次执行时冻结连接版本与加密凭据；排队期间默认连接可变，执行后重试固定快照。轮换凭据后创建新任务；旧凭据快照暂保留，专门清除界面尚未提供。
+- 主进程启动独立 worker，数据库队列持久化，续租并检查取消，HTTP 中止跟随取消。最多 2 次任务尝试，每次 Pi 最多 4 轮、120 秒；单次请求 60 秒，SDK 不额外重试。评测逐个 baseline/personalized 调用，worker 心跳持续续租。进程意外终止后依租约恢复，launcher 对 worker 意外退出最多重启三次，父进程 IPC 断开时中止 worker；不提供操作系统级常驻保障。
+- API 测试明确勾选授权且使用幂等键；成功重放不重复发请求。保存连接不发模型请求。日志与事件只记录阶段/工具名/实际用量，无原始推理或凭据。
+- 兼容 provider/mock/Ollama 和外接 Agent 需显式选择；新默认不依赖它们。历史环境文件不自动覆盖；Pi 的任务来源优先于旧 `MODEL_PROVIDER=mock`。
+- 契约与 E2E 使用本机 SSE HTTP 测试响应，确实执行 Pi/SDK/工具/DB，但不证明在线模型质量。未授权配置真实 API 前，不调用付费模型，不声称已验证供应商质量或真人改善。

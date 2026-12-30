@@ -14,6 +14,65 @@ import {
 import { sql } from "drizzle-orm";
 const created = () =>
   timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+export const modelConnections = pgTable(
+  "model_connections",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    owner_id: uuid().notNull(),
+    name: text().notNull(),
+    protocol: text({
+      enum: ["openai-completions", "openai-responses", "anthropic-messages"],
+    }).notNull(),
+    base_url: text().notNull(),
+    model: text().notNull(),
+    key_cipher: text(),
+    max_tokens: integer().notNull().default(4096),
+    context_window: integer().notNull().default(128000),
+    is_default: boolean().notNull().default(false),
+    enabled: boolean().notNull().default(true),
+    version: integer().notNull().default(1),
+    created_at: created(),
+  },
+  (t) => [
+    uniqueIndex("one_default_model_per_owner")
+      .on(t.owner_id)
+      .where(sql`${t.is_default}=true`),
+  ],
+);
+export const modelExecutions = pgTable(
+  "model_executions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    owner_id: uuid().notNull(),
+    job_id: uuid()
+      .notNull()
+      .references(() => jobs.id),
+    connection_id: uuid()
+      .notNull()
+      .references(() => modelConnections.id),
+    config_json: jsonb().$type<Record<string, unknown>>().notNull(),
+    key_cipher: text(),
+    created_at: created(),
+  },
+  (t) => [uniqueIndex("execution_job_unique").on(t.job_id)],
+);
+export const modelExecutionEvents = pgTable(
+  "model_execution_events",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    owner_id: uuid().notNull(),
+    job_id: uuid()
+      .notNull()
+      .references(() => jobs.id),
+    event_type: text().notNull(),
+    details_json: jsonb()
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    created_at: created(),
+  },
+  (t) => [index("execution_events_job_idx").on(t.job_id, t.created_at)],
+);
 export const workspaces = pgTable("workspaces", {
   id: uuid().primaryKey().defaultRandom(),
   owner_id: uuid().notNull(),

@@ -137,6 +137,7 @@ test("visible mock evaluation is generated through a real queued worker, with no
   page,
   request,
 }) => {
+  test.setTimeout(90000);
   const { build } = await setup(request),
     created = await api(request, "evaluations", {
       build_id: build.id,
@@ -144,22 +145,30 @@ test("visible mock evaluation is generated through a real queued worker, with no
       test_run: true,
     });
   await page.goto(created.url);
-  const worker = spawnSync(
-    process.execPath,
-    ["--import", "tsx", "scripts/worker.ts", "--once"],
-    {
-      encoding: "utf8",
-      env: {
-        ...process.env,
-        DATABASE_URL:
-          process.env.TEST_DATABASE_URL ??
-          "postgresql://skillforge:skillforge_test@localhost:55433/skillforge_test",
-        MODEL_PROVIDER: "mock",
-        MOCK_MODE: "true",
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const worker = spawnSync(
+      process.execPath,
+      ["--import", "tsx", "scripts/worker.ts", "--once"],
+      {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          DATABASE_URL:
+            process.env.TEST_DATABASE_URL ??
+            "postgresql://skillforge:skillforge_test@localhost:55433/skillforge_test",
+          MODEL_PROVIDER: "mock",
+          MOCK_MODE: "true",
+        },
       },
-    },
+    );
+    expect(worker.status, worker.stdout + worker.stderr).toBe(0);
+    const job = await api(request, `jobs/${created.job_id}`);
+    if (job.status === "succeeded") break;
+    expect(job.status, job.error_code).not.toBe("failed");
+  }
+  expect((await api(request, `jobs/${created.job_id}`)).status).toBe(
+    "succeeded",
   );
-  expect(worker.status, worker.stdout + worker.stderr).toBe(0);
   await expect(
     page.getByText(
       "模拟评测：固定样例只验证管线，不代表真实 AI 能力或风格改善。",

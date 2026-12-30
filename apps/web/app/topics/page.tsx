@@ -1,4 +1,6 @@
 "use client";
+import ExecutionStatus from "../../components/execution-status";
+import { useGenerationDefault } from "../../components/generation-context";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "../../lib/api";
@@ -12,12 +14,13 @@ export default function Topics() {
   const router = useRouter(),
     [projects, setProjects] = useState<Project[]>([]),
     [projectId, setProjectId] = useState(""),
-    [source, setSource] = useState("agent"),
+    [source, setSource] = useState(useGenerationDefault()),
     [dimension, setDimension] = useState("具体自然，保持事实"),
     [job, setJob] = useState<{
       id: string;
       status: string;
       error_code?: string;
+      payload?: { generation_source?: string };
     } | null>(null),
     [topics, setTopics] = useState<Topic[]>([]),
     [error, setError] = useState("");
@@ -87,6 +90,7 @@ export default function Topics() {
     <>
       <div className="eyebrow">TOPICS</div>
       <h1>自动主题与覆盖历史</h1>
+      {job && <ExecutionStatus jobId={job.id} />}
       <section className="panel">
         <label htmlFor="topic-project">项目</label>
         <select
@@ -110,8 +114,9 @@ export default function Topics() {
           value={source}
           onChange={(e) => setSource(e.target.value)}
         >
+          <option value="pi">内置 Pi Agent（使用已配置 API）</option>
           <option value="agent">宿主 Agent</option>
-          <option value="provider">应用内 provider（默认 mock）</option>
+          <option value="provider">旧版 provider（按服务端环境配置）</option>
         </select>
         <label htmlFor="topic-dimension">训练维度</label>
         <input
@@ -138,7 +143,9 @@ export default function Topics() {
         {job && (
           <div className="notice">
             {job.status} {job.error_code}
-            <pre className="mono">pnpm skillforge job get {job.id}</pre>
+            {job.payload?.generation_source === "agent" && (
+              <pre className="mono">pnpm skillforge job get {job.id}</pre>
+            )}
           </div>
         )}
       </section>

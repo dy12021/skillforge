@@ -1,8 +1,9 @@
 import "dotenv/config";
 import { defineConfig } from "@playwright/test";
+process.env.GENERATION_DEFAULT = "agent";
 const database =
   process.env.TEST_DATABASE_URL ??
-  "postgresql://skillforge:skillforge_test@localhost:55433/skillforge_test";
+  "postgresql://skillforge:skillforge_test@127.0.0.1:55433/skillforge_test";
 if (!new URL(database).pathname.endsWith("_test"))
   throw new Error("E2E requires an isolated _test database");
 export default defineConfig({
@@ -30,6 +31,8 @@ export default defineConfig({
     env: {
       DATABASE_URL: database,
       MODEL_PROVIDER: "mock",
+      GENERATION_DEFAULT: "agent",
+      SKILLFORGE_AUTOWORKER: "false",
       MOCK_MODE: "true",
       BASE_URL: "http://127.0.0.1:3100",
     },

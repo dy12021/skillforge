@@ -1,3 +1,10 @@
+## 0.2.0 standalone Pi release preview
+
+The application now supports a built-in Pi Agent workflow (OpenAI Chat Completions, Responses and Anthropic Messages), independently of an external agent. Model connection records use encrypted API credentials and versioned execution snapshots; the default remains local-only. The UI shows job execution events, retries and cancellation. User feedback and approval still require separate human actions.
+
+Release-day verification (2026-12-30): TypeScript passed; 76 unit/integration tests passed and one paid API opt-in test skipped using fresh isolated PostgreSQL and synthetic loopback HTTP providers. No user database, model credentials, conversation data, evaluation evidence images or real online provider calls are part of the release. The previous development validation covered the browser flow (19 pass, 1 deletion-response timing failure; subsequent targeted retest passed). This release-day run did not re-run the full browser suite. Upgrade with a backup before running the new database migration.
+
+Historical development entries below refer to the earlier phases and do not describe the new default provider behavior.
 # 实施状态
 
 更新时间：2026-10-28。本文件记录实际实现、验证及未实施的 Phase 5。最终完整门禁执行于 2026-10-27，移动端定向补验执行于 2026-10-28，Skill 包改造的门禁执行于 2026-10-28。

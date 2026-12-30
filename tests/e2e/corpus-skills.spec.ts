@@ -191,7 +191,14 @@ test("SRT upload → authorized Agent discovery → two confirmations → real Z
   expect(JSON.parse(cliBuild.stdout).data.version).toBe("1.0.1");
   await page.goto(`/corpus/${id}`);
   await page.getByLabel("我确认永久删除这份语料及其派生片段").check();
+  const deletion = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/corpora/${id}`) &&
+      response.request().method() === "DELETE",
+  );
   await page.getByRole("button", { name: "确认删除语料", exact: true }).click();
+  const deleted = await deletion;
+  expect(deleted.status(), await deleted.text()).toBe(200);
   await expect(
     page.getByRole("heading", { name: "语料删除结果" }),
   ).toBeVisible();

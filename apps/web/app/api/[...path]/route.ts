@@ -5,6 +5,14 @@ import { command } from "@skillforge/core/commands";
 import { AppError, safeLog } from "@skillforge/core/errors";
 import { publicConfig } from "@skillforge/core/config";
 import {
+  connectionInput,
+  listConnections,
+  saveConnection,
+  runtimeConnection,
+  executionView,
+} from "@skillforge/core/model-connections";
+import { PiProvider } from "@skillforge/core/pi-runtime";
+import {
   projectInput,
   projectUpdate,
   workspaceUpdate,
@@ -163,7 +171,61 @@ async function handle(req: Request) {
           "X-Content-Type-Options": "nosniff",
         },
       });
-    if (method === "GET" && path[0] === "privacy" && path[1] === "erasures")
+    if (method === "GET" && path[0] === "model-connections")
+      data = await listConnections();
+    else if (method === "POST" && path[0] === "model-connections" && !path[1])
+      data = await command(
+        req.headers.get("Idempotency-Key"),
+        "models:create",
+        body,
+        (tx) => saveConnection(tx, connectionInput.parse(body)),
+      );
+    else if (method === "PATCH" && path[0] === "model-connections" && path[1])
+      data = await command(
+        req.headers.get("Idempotency-Key"),
+        `models:update:${path[1]}`,
+        body,
+        (tx) =>
+          saveConnection(
+            tx,
+            connectionInput.parse(body),
+            z.uuid().parse(path[1]),
+          ),
+      );
+    else if (
+      method === "POST" &&
+      path[0] === "model-connections" &&
+      path[2] === "test"
+    ) {
+      z.object({ data_transfer_confirmed: z.literal(true) })
+        .strict()
+        .parse(body);
+      data = await command(
+        req.headers.get("Idempotency-Key"),
+        `models:test:${path[1]}`,
+        body,
+        async () => {
+          const connection = await runtimeConnection(z.uuid().parse(path[1]));
+          const result = await new PiProvider({
+            connection,
+          }).generateStructured(
+            z.object({ text: z.string().min(1).max(200) }),
+            '连接测试。调用 submit_result，text 填写 "connection ok"。',
+          );
+          return { connected: true, metadata: result.metadata };
+        },
+      );
+    } else if (
+      method === "GET" &&
+      path[0] === "jobs" &&
+      path[2] === "execution"
+    )
+      data = await executionView(z.uuid().parse(path[1]));
+    else if (
+      method === "GET" &&
+      path[0] === "privacy" &&
+      path[1] === "erasures"
+    )
       data = await listPrivacyErasures();
     else if (method === "DELETE" && path[0] === "sessions" && path[1])
       data = await command(

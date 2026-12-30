@@ -1,4 +1,6 @@
 "use client";
+import ExecutionStatus from "../../../components/execution-status";
+import { useGenerationDefault } from "../../../components/generation-context";
 import { use, useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { api } from "../../../lib/api";
@@ -14,7 +16,7 @@ export default function CorpusDetail({
     [data, setData] = useState<Detail | null>(null),
     [selected, setSelected] = useState<string[]>([]),
     [consent, setConsent] = useState(false),
-    [source, setSource] = useState("agent"),
+    [source, setSource] = useState(useGenerationDefault()),
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false),
@@ -172,8 +174,11 @@ export default function CorpusDetail({
               value={source}
               onChange={(e) => setSource(e.target.value)}
             >
+              <option value="pi">内置 Pi Agent（使用已配置 API）</option>
               <option value="agent">宿主 Agent（使用其已授权模型）</option>
-              <option value="provider">应用内 provider（默认 mock）</option>
+              <option value="provider">
+                旧版 provider（按服务端环境配置）
+              </option>
             </select>
             <label className="row">
               <input
@@ -208,6 +213,7 @@ export default function CorpusDetail({
           </section>
           {data.jobs.map((job) => (
             <section className="notice" key={job.id}>
+              <ExecutionStatus jobId={job.id} />
               <p>
                 提取任务 · {job.status} · {job.error_code}
               </p>

@@ -2,7 +2,7 @@ import { and, eq, desc, sql } from "drizzle-orm";
 import { z } from "zod";
 import { randomInt } from "node:crypto";
 import { db, OWNER_ID, type Tx } from "./db";
-import { env } from "./config";
+import { env, generationSource } from "./config";
 import {
   evaluationRuns,
   evaluationTasks,
@@ -39,7 +39,7 @@ export const holdoutInput = z
 export const evaluationInput = z
   .object({
     build_id: z.uuid(),
-    generation_source: z.enum(["agent", "provider"]).default("agent"),
+    generation_source: generationSource,
     test_run: z.boolean().default(false),
     holdouts: z.array(holdoutInput).min(5).max(20).optional(),
   })

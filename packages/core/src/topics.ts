@@ -1,3 +1,4 @@
+import { generationSource } from "./config";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { and, eq, desc } from "drizzle-orm";
@@ -16,7 +17,7 @@ import { AppError, requireValue } from "./errors";
 export const topicRequest = z
   .object({
     project_id: z.uuid(),
-    generation_source: z.enum(["agent", "provider"]).default("agent"),
+    generation_source: generationSource,
     granularity: z
       .enum([
         "phrase",

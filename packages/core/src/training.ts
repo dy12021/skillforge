@@ -1,3 +1,4 @@
+import { generationSource } from "./config";
 import { randomUUID, randomInt } from "node:crypto";
 import { z } from "zod";
 import { and, eq, desc, inArray, isNull } from "drizzle-orm";
@@ -43,7 +44,7 @@ export const generationInput = z
       .max(200)
       .default("具体、自然，保持事实"),
     candidate_count: z.number().int().min(2).max(8).default(3),
-    generation_source: z.enum(["agent", "provider"]).default("agent"),
+    generation_source: generationSource,
     strategy: z.enum(["diverse", "focused", "challenger"]).default("diverse"),
     topic_id: z.uuid().optional(),
     champion_candidate_id: z.uuid().optional(),

@@ -2,6 +2,10 @@
 
 这份计划配合 `PROJECT_SPEC.md` 使用。Codex 应根据阶段分批实现、验证和提交成果，而不是一次性搭建许多无法运行的空目录。阶段可跨多次 Codex 会话，当前进度保存在仓库 `docs/IMPLEMENTATION_STATUS.md`。
 
+## 2026-11-02 独立 Pi 执行改造
+
+该改造覆盖原计划中外接 Agent / mock 默认值，不改变 Phase 0～4 的业务与人类确认边界。先迁移模型连接与执行事件，再接 Pi Agent、七类任务、模型设置与进度，最后验证全部回归和独立 E2E。具体计划见 `.openteams/plans/2026-11-02-standalone-pi.md`，实际结果见 `docs/IMPLEMENTATION_STATUS.md`。不将 HTTP 测试响应冒充在线模型能力。
+
 ## Phase 0 — 工程骨架与数据基座
 
 **目标**：一个新用户能在本地运行完整网页，无 API Key 时仍能体验真实界面流程中的 mock 生成结果。

@@ -1,4 +1,6 @@
 "use client";
+import ExecutionStatus from "../../components/execution-status";
+import { useGenerationDefault } from "../../components/generation-context";
 import { useEffect, useState, useCallback } from "react";
 import { api } from "../../lib/api";
 import RuleEditor, { type ProjectOption } from "../../components/rule-editor";
@@ -12,6 +14,7 @@ type Job = {
   id: string;
   status: string;
   error_code?: string;
+  payload?: { generation_source?: string };
   project_id?: string;
   job_type?: string;
 };
@@ -22,7 +25,7 @@ export default function Preferences() {
     [data, setData] = useState<Data>({ rules: [], conflicts: [] }),
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
-    [source, setSource] = useState("agent"),
+    [source, setSource] = useState(useGenerationDefault()),
     [job, setJob] = useState<Job | null>(null),
     [editing, setEditing] = useState(""),
     [history, setHistory] = useState<
@@ -154,8 +157,9 @@ export default function Preferences() {
           value={source}
           onChange={(e) => setSource(e.target.value)}
         >
+          <option value="pi">内置 Pi Agent（使用已配置 API）</option>
           <option value="agent">宿主 Agent</option>
-          <option value="provider">应用内 provider（默认 mock）</option>
+          <option value="provider">旧版 provider（按服务端环境配置）</option>
         </select>
         <div className="actions">
           <button
@@ -176,7 +180,10 @@ export default function Preferences() {
         {job && (
           <div className="notice">
             {job.status} {job.error_code}
-            <pre className="mono">pnpm skillforge job get {job.id}</pre>
+            <ExecutionStatus jobId={job.id} />
+            {job.payload?.generation_source === "agent" && (
+              <pre className="mono">pnpm skillforge job get {job.id}</pre>
+            )}
             {["failed", "cancelled"].includes(job.status) && (
               <button
                 className="secondary"

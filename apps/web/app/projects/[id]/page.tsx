@@ -106,11 +106,8 @@ export default function ProjectPage({
             <p role="status">{status}</p>
           </form>
           <div className="panel">
-            <h2>Agent 接入</h2>
-            <p>
-              在 Agent 中调用 skillforge，或通过 CLI
-              创建此项目的训练会话。
-            </p>
+            <h2>可选 CLI 接入</h2>
+            <p>上方表单直接使用内置 Pi。也可通过 CLI 创建此项目的训练会话。</p>
             <pre className="mono">
               pnpm skillforge session create --project {id} --mode{" "}
               {project.domain} --topic auto --candidates 3

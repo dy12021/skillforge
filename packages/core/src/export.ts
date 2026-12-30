@@ -7,6 +7,7 @@ import {
   getEvaluation,
   evaluationResults,
 } from "./evaluations";
+import { listConnections } from "./model-connections";
 import { listPrivacyErasures } from "./privacy";
 export async function exportWorkspace() {
   const assets = await db
@@ -30,6 +31,7 @@ export async function exportWorkspace() {
       });
   return {
     format: "skillforge-export-v1",
+    model_connections: await listConnections(),
     privacy_erasures: await listPrivacyErasures(),
     exported_at: new Date().toISOString(),
     owner_id: OWNER_ID,

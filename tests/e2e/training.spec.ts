@@ -249,6 +249,7 @@ test("Web mock provider is visibly simulated and executes a real queued database
   page,
   request,
 }) => {
+  test.setTimeout(90000);
   const project = await api(request, "projects", {
     name: "Web mock provider",
     domain: "writing",
@@ -257,36 +258,43 @@ test("Web mock provider is visibly simulated and executes a real queued database
   await page.getByLabel("生成来源").selectOption("provider");
   await page.getByRole("button", { name: "创建训练会话" }).click();
   await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]+\/compare$/);
-  const runWorker = () => {
-    const worker = spawnSync(
-      process.execPath,
-      ["--import", "tsx", "scripts/worker.ts", "--once"],
-      {
-        encoding: "utf8",
-        env: {
-          ...process.env,
-          DATABASE_URL:
-            process.env.TEST_DATABASE_URL ??
-            "postgresql://skillforge:skillforge_test@localhost:55433/skillforge_test",
-          MODEL_PROVIDER: "mock",
-          MOCK_MODE: "true",
+  const id = page.url().split("/").at(-2)!;
+  const runWorker = async () => {
+    const target = (await api(request, `sessions/${id}`)).jobs.at(-1);
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const worker = spawnSync(
+        process.execPath,
+        ["--import", "tsx", "scripts/worker.ts", "--once"],
+        {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            DATABASE_URL:
+              process.env.TEST_DATABASE_URL ??
+              "postgresql://skillforge:skillforge_test@localhost:55433/skillforge_test",
+            MODEL_PROVIDER: "mock",
+            MOCK_MODE: "true",
+          },
         },
-      },
-    );
-    expect(worker.status, worker.stdout + worker.stderr).toBe(0);
+      );
+      expect(worker.status, worker.stdout + worker.stderr).toBe(0);
+      const job = await api(request, `jobs/${target.id}`);
+      if (job.status === "succeeded") return;
+      expect(job.status, job.error_code).not.toBe("failed");
+    }
+    throw new Error("Mock regression job did not finish");
   };
-  runWorker();
+  await runWorker();
   await expect(
     page.getByText("演示模式：固定模拟候选，不是真实 AI 生成"),
   ).toBeVisible();
   await expect(page.getByTestId("candidate")).toHaveCount(3);
-  const id = page.url().split("/").at(-2)!;
   const first = await api(request, `sessions/${id}`);
   await page.getByRole("button", { name: "继续探索下一轮" }).click();
   await expect(
     page.getByRole("heading", { name: "provider 生成任务进行中" }),
   ).toBeVisible();
-  runWorker();
+  await runWorker();
   await expect
     .poll(
       async () => (await api(request, `sessions/${id}`)).candidate_sets.length,

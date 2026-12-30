@@ -13,14 +13,14 @@ export default async function Home() {
     <>
       <div className="eyebrow">YOUR WORDS, YOUR WAY</div>
       <section className="hero">
-        <span className="badge">Agent Skill · 人类反馈训练</span>
+        <span className="badge">独立系统 · 内置 Pi Agent</span>
         <h1>
           把你的表达偏好，
           <br />
           交给每一次 Agent 写作。
         </h1>
         <p>
-          由 OpenCode、Codex 等 Agent
+          配置你的模型 API，由内置 Pi Agent
           生成多种表达，在这里比较、圈选和改写。保留每一条原始反馈，让下一轮有据可循。
         </p>
         <div className="actions">
@@ -28,7 +28,7 @@ export default async function Home() {
             开始训练 →
           </Link>
           <Link href="/settings" className="button secondary">
-            连接 Agent / 配置指引
+            配置模型连接
           </Link>
         </div>
       </section>
@@ -38,7 +38,7 @@ export default async function Home() {
           [
             "01 / GENERATE",
             "让 Agent 提供候选",
-            "Agent 通过 Skill / CLI 创建题目，提交 2～8 个候选。应用内模拟生成需明确选择。",
+            "在网页创建题目，由内置 Pi 生成 2～8 个候选；无需外接 Agent。",
           ],
           [
             "02 / FEEDBACK",
@@ -48,7 +48,7 @@ export default async function Home() {
           [
             "03 / CONTINUE",
             "让 Agent 读到真实反馈",
-            "通过 CLI 取回原始反馈，确认偏好规则、构建成品，再用保留题盲测。",
+            "内置 Pi 参考已保存反馈，提出规则；确认后构建成品并用保留题盲测。",
           ],
         ].map(([n, t, d]) => (
           <div className="card" key={n}>

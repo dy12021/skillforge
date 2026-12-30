@@ -1,4 +1,6 @@
 "use client";
+import ExecutionStatus from "./execution-status";
+import { useGenerationDefault } from "./generation-context";
 import { useEffect, useState } from "react";
 import { diffChars } from "diff";
 import { api } from "../lib/api";
@@ -25,7 +27,7 @@ export default function RevisionWorkbench({
     [instruction, setInstruction] = useState(
       "表达更自然直接，保留事实、数字、否定、引语和优秀区域",
     ),
-    [source, setSource] = useState("agent"),
+    [source, setSource] = useState(useGenerationDefault()),
     [scope, setScope] = useState("revise_document"),
     [override, setOverride] = useState(false),
     [confirm, setConfirm] = useState<Record<string, boolean>>({}),
@@ -57,7 +59,7 @@ export default function RevisionWorkbench({
         ...(scope === "revise_selection" && selection ? selection : {}),
       });
       setStatus(
-        `修订任务已创建：${result.job_id}；${source === "agent" ? "等待宿主 Agent 使用 job get / job submit 提交" : "等待 provider worker"}`,
+        `修订任务已创建：${result.job_id}；${source === "agent" ? "等待宿主 Agent 使用 job get / job submit 提交" : "内置执行器将自动处理"}`,
       );
       setRows(await api<Revision[]>(`revisions?session_id=${sessionId}`));
     } catch (e) {
@@ -120,8 +122,9 @@ export default function RevisionWorkbench({
             value={source}
             onChange={(e) => setSource(e.target.value)}
           >
+            <option value="pi">内置 Pi Agent（使用已配置 API）</option>
             <option value="agent">宿主 Agent</option>
-            <option value="provider">应用内 provider（默认 mock）</option>
+            <option value="provider">旧版 provider（按服务端环境配置）</option>
           </select>
         </div>
       </div>
@@ -175,7 +178,8 @@ export default function RevisionWorkbench({
               <span className="badge">{row.status}</span>
             </div>
             <p>任务 {row.job_id}</p>
-            {row.status === "awaiting_generation" && (
+            <ExecutionStatus jobId={row.job_id} />
+            {row.status === "awaiting_generation" && source === "agent" && (
               <pre className="mono">
                 pnpm skillforge job get {row.job_id}
                 {"\n"}pnpm skillforge job submit {row.job_id} --file

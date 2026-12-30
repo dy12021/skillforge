@@ -16,6 +16,6 @@ test("create and edit a project, reload from PostgreSQL, explicit mock label", a
   await expect(page.getByRole("status")).toHaveText("已保存到数据库");
   await page.goto("/settings");
   await expect(
-    page.getByText("演示模式：固定模拟样例，不是真实 AI 能力"),
+    page.getByRole("heading", { name: "模型连接 · 内置 Pi Agent" }),
   ).toBeVisible();
 });

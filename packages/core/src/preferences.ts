@@ -1,3 +1,4 @@
+import { generationSource } from "./config";
 import { and, eq, desc, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, OWNER_ID, type Tx } from "./db";
@@ -443,7 +444,7 @@ export async function activeFeedbackEvidence(
 export const preferenceRequest = z
   .object({
     project_id: z.uuid(),
-    generation_source: z.enum(["agent", "provider"]).default("agent"),
+    generation_source: generationSource,
   })
   .strict();
 export const preferenceProposal = z

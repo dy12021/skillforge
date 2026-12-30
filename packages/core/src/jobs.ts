@@ -66,7 +66,7 @@ export async function changeJob(
       .returning()
   )[0];
 }
-export async function runOneJob(): Promise<boolean> {
+export async function runOneJob(signal?: AbortSignal): Promise<boolean> {
   const job = await db.transaction(async (tx) => {
     await tx.execute(
       sql`UPDATE jobs SET status='failed', error_code='LEASE_EXHAUSTED', lease_token=NULL, lease_until=NULL WHERE status='running' AND lease_until < now() AND attempts >= 2`,
@@ -96,9 +96,41 @@ export async function runOneJob(): Promise<boolean> {
     )[0];
   });
   if (!job) return false;
+  const controller = new AbortController();
+  const externalAbort = () => controller.abort();
+  signal?.addEventListener("abort", externalAbort, { once: true });
+  if (signal?.aborted) controller.abort();
+  let checking = false;
+  const heartbeatTimer = setInterval(async () => {
+    if (checking) return;
+    checking = true;
+    try {
+      const [row] = await db
+        .update(jobs)
+        .set({ lease_until: new Date(Date.now() + 300000) })
+        .where(
+          and(
+            eq(jobs.id, job.id),
+            eq(jobs.status, "running"),
+            eq(jobs.lease_token, job.lease_token!),
+          ),
+        )
+        .returning({ id: jobs.id });
+      if (!row) controller.abort();
+    } catch {
+      controller.abort();
+    } finally {
+      checking = false;
+    }
+  }, 1000);
+  heartbeatTimer.unref();
   try {
     if (job.job_type === "evaluation") {
-      const provider = getModelProvider(),
+      const provider = getModelProvider({
+          job_id: job.id,
+          source: job.payload.generation_source,
+          signal: controller.signal,
+        }),
         holdouts = job.payload.holdouts as {
           task_id: string;
           prompt: string;
@@ -209,7 +241,11 @@ export async function runOneJob(): Promise<boolean> {
       job.job_type === "corpus_extraction"
     ) {
       const preference = job.job_type === "preference",
-        provider = getModelProvider();
+        provider = getModelProvider({
+          job_id: job.id,
+          source: job.payload.generation_source,
+          signal: controller.signal,
+        });
       const context = {
         kind: preference
           ? ("preference" as const)
@@ -269,7 +305,11 @@ export async function runOneJob(): Promise<boolean> {
       return true;
     }
     if (job.job_type === "topic") {
-      const provider = getModelProvider(),
+      const provider = getModelProvider({
+          job_id: job.id,
+          source: job.payload.generation_source,
+          signal: controller.signal,
+        }),
         result = await provider.generateStructured(
           topicSchema,
           `生成新训练题并避开已有题。请求数据：${JSON.stringify(job.payload)}`,
@@ -307,7 +347,11 @@ export async function runOneJob(): Promise<boolean> {
       return true;
     }
     if (job.job_type === "revision") {
-      const provider = getModelProvider(),
+      const provider = getModelProvider({
+          job_id: job.id,
+          source: job.payload.generation_source,
+          signal: controller.signal,
+        }),
         selection = job.payload.selection as { exact_quote: string } | null;
       const result = await provider.generateStructured(
         revisionOutput.omit({ model_details: true }),
@@ -349,7 +393,11 @@ export async function runOneJob(): Promise<boolean> {
     }
     const config = generationInput.strip().parse(job.payload),
       mode = z.enum(["writing", "dialogue"]).parse(job.payload.mode),
-      provider = getModelProvider();
+      provider = getModelProvider({
+        job_id: job.id,
+        source: job.payload.generation_source,
+        signal: controller.signal,
+      });
     const context = {
       mode,
       count: config.candidate_count,
@@ -438,6 +486,9 @@ export async function runOneJob(): Promise<boolean> {
         updated_at: new Date(),
       })
       .where(and(eq(jobs.id, job.id), eq(jobs.lease_token, job.lease_token!)));
+  } finally {
+    clearInterval(heartbeatTimer);
+    signal?.removeEventListener("abort", externalAbort);
   }
   return true;
 }

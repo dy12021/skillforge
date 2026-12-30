@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { env } from "./config";
 import { AppError } from "./errors";
+import { PiProvider, type PiOptions } from "./pi-runtime";
 export const topicSchema = z
   .object({
     title: z.string().min(1).max(200),
@@ -46,6 +47,9 @@ export type ModelResult<T> = {
     token_usage: number | null;
     seed: number | null;
     simulated: boolean;
+    runtime?: string;
+    connection_id?: string;
+    connection_version?: number;
   };
 };
 export interface ModelProvider {
@@ -334,7 +338,11 @@ export class OllamaProvider implements ModelProvider {
     );
   }
 }
-export function getModelProvider(): ModelProvider {
+export function getModelProvider(
+  options?: PiOptions & { source?: unknown },
+): ModelProvider {
+  if (options?.source === "pi" || env.MODEL_PROVIDER === "pi")
+    return new PiProvider(options);
   if (env.MODEL_PROVIDER === "mock") {
     if (env.MOCK_MODE !== "true")
       throw new AppError(

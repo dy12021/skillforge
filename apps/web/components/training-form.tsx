@@ -1,4 +1,5 @@
 "use client";
+import { useGenerationDefault } from "./generation-context";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "../lib/api";
@@ -13,7 +14,7 @@ export default function TrainingForm({
     [count, setCount] = useState(3),
     [source, setSource] = useState("auto"),
     [prompt, setPrompt] = useState(""),
-    [generation, setGeneration] = useState("agent"),
+    [generation, setGeneration] = useState(useGenerationDefault()),
     [strategy, setStrategy] = useState("diverse"),
     [assets, setAssets] = useState<{ id: string; filename: string }[]>([]),
     [assetId, setAssetId] = useState(""),
@@ -100,8 +101,9 @@ export default function TrainingForm({
             value={generation}
             onChange={(e) => setGeneration(e.target.value)}
           >
+            <option value="pi">内置 Pi Agent（使用已配置 API）</option>
             <option value="agent">宿主 Agent（OpenCode / Codex）</option>
-            <option value="provider">应用内 provider（默认 mock 演示）</option>
+            <option value="provider">旧版 provider（按服务端环境配置）</option>
           </select>
         </div>
         <div>
@@ -225,7 +227,12 @@ export default function TrainingForm({
         onChange={(e) => setDimension(e.target.value)}
         required
       />
-      {generation === "agent" ? (
+      {generation === "pi" ? (
+        <div className="notice success">
+          内置 Pi Agent 自动执行。请先在设置页配置默认 API
+          连接；调用会将题目与适用反馈发送到该服务。
+        </div>
+      ) : generation === "agent" ? (
         <div className="notice success">
           任务会等待宿主 Agent 生成内容。无需应用内模型凭据；创建后可用 CLI 的
           job list 领取。
@@ -233,7 +240,7 @@ export default function TrainingForm({
       ) : (
         <div className="notice">
           将使用设置中配置的 provider，默认返回明确标记的固定 mock
-          示例。需要另启动 pnpm worker。
+          示例；启动应用会自动管理执行器。
         </div>
       )}
       {error && (

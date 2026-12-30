@@ -1,3 +1,4 @@
+import { generationSource } from "./config";
 import { z } from "zod";
 import { and, eq, desc } from "drizzle-orm";
 import { db, OWNER_ID, type Tx } from "./db";
@@ -27,7 +28,7 @@ export const revisionRequest = z
     document_version_id: z.uuid(),
     operation: z.enum(["revise_selection", "revise_document"]),
     instruction: z.string().trim().min(1).max(4000),
-    generation_source: z.enum(["agent", "provider"]).default("agent"),
+    generation_source: generationSource,
     start_utf16: z.number().int().nonnegative().optional(),
     end_utf16: z.number().int().positive().optional(),
     exact_quote: z.string().optional(),

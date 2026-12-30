@@ -1,3 +1,4 @@
+import { generationSource } from "./config";
 import { and, eq, desc } from "drizzle-orm";
 import { z } from "zod";
 import { db, OWNER_ID, type Tx } from "./db";
@@ -183,7 +184,7 @@ export async function reviewPattern(
   )[0];
 }
 export const contextRequest = patternCheckInput
-  .extend({ generation_source: z.enum(["agent", "provider"]).default("agent") })
+  .extend({ generation_source: generationSource })
   .strict();
 export const contextOutput = z
   .object({

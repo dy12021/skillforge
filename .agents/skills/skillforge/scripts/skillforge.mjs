@@ -110,7 +110,7 @@ try {
   } else if (entity === "evaluation" && action === "create") {
     const result = await api("evaluations", "POST", {
       build_id: required("build"),
-      generation_source: options.source ?? "agent",
+      generation_source: options.source ?? process.env.GENERATION_DEFAULT ?? "pi",
       test_run: options.test === true,
     });
     print({ ...result, url: new URL(result.data.url, base).href });
@@ -137,7 +137,7 @@ try {
       source: topic === "auto" ? "auto" : "manual",
       prompt: topic === "auto" ? "" : topic,
       candidate_count: Number(options.candidates ?? 3),
-      generation_source: options.source ?? "agent",
+      generation_source: options.source ?? process.env.GENERATION_DEFAULT ?? "pi",
       granularity:
         options.granularity ??
         (mode === "dialogue" ? "single-turn" : "paragraph"),
@@ -180,7 +180,7 @@ try {
         granularity: last.granularity,
         target_dimension: last.target_dimension,
         candidate_count: Number(options.candidates ?? last.candidate_count),
-        generation_source: options.source ?? "agent",
+        generation_source: options.source ?? process.env.GENERATION_DEFAULT ?? "pi",
         strategy: options.strategy ?? last.strategy,
         ...(last.source === "corpus-derived"
           ? {

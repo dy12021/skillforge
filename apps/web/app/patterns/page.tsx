@@ -1,4 +1,6 @@
 "use client";
+import ExecutionStatus from "../../components/execution-status";
+import { useGenerationDefault } from "../../components/generation-context";
 import Link from "next/link";
 import { useEffect, useState, useCallback } from "react";
 import { api } from "../../lib/api";
@@ -17,6 +19,7 @@ type Job = {
   id: string;
   status: string;
   error_code?: string;
+  payload?: { generation_source?: string };
   result?: {
     judgements: { finding_index: number; verdict: string; reason: string }[];
     model_details: { simulated?: boolean };
@@ -41,7 +44,7 @@ export default function Patterns() {
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
     [editing, setEditing] = useState(""),
-    [source, setSource] = useState("agent"),
+    [source, setSource] = useState(useGenerationDefault()),
     [job, setJob] = useState<Job | null>(null),
     [busy, setBusy] = useState(false);
   const [eraseReviews, setEraseReviews] = useState<Record<string, boolean>>({});
@@ -292,8 +295,9 @@ export default function Patterns() {
             value={source}
             onChange={(e) => setSource(e.target.value)}
           >
+            <option value="pi">内置 Pi Agent（使用已配置 API）</option>
             <option value="agent">宿主 Agent</option>
-            <option value="provider">应用内 provider（默认 mock）</option>
+            <option value="provider">旧版 provider（按服务端环境配置）</option>
           </select>
           <button
             disabled={
@@ -316,7 +320,10 @@ export default function Patterns() {
           {job && (
             <div className="notice">
               {job.status} {job.error_code}
-              <pre className="mono">pnpm skillforge job get {job.id}</pre>
+              <ExecutionStatus jobId={job.id} />
+              {job.payload?.generation_source === "agent" && (
+                <pre className="mono">pnpm skillforge job get {job.id}</pre>
+              )}
               {job.status === "failed" && (
                 <p>模型分析失败；上面的确定性结果仍有效，可继续人工复核。</p>
               )}

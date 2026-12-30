@@ -1,3 +1,4 @@
+import { generationSource } from "./config";
 import { and, eq, isNull, desc, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { createHash } from "node:crypto";
@@ -216,7 +217,7 @@ export async function changeSegment(
 }
 export const corpusExtract = z
   .object({
-    generation_source: z.enum(["agent", "provider"]).default("agent"),
+    generation_source: generationSource,
     data_transfer_confirmed: z.literal(true),
     segment_ids: z.array(z.uuid()).min(1).max(40),
   })
